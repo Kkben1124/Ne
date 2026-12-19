@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>台服3.1.1版本 PVP內功計算器・防守團 2026.12.18更新</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 12% -8%, #dbe8f7 0%, rgba(219,232,247,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #f4ead2 0%, rgba(244,234,210,0) 55%),
+      #eef3f9;
+    color:#1c2836;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1160px;margin:0 auto;padding:22px 16px 64px}
+
+  /* ---------- header ---------- */
+  .title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:29px;margin:0;color:#1F4E79;letter-spacing:.5px}
+  .team-pill{background:#1F4E79;color:#fff;font-size:16px;font-weight:700;padding:3px 11px;border-radius:999px;letter-spacing:2px}
+  .sub{margin:6px 0 14px;color:#64748b;font-size:16.5px}
+  .watermark{position:fixed;inset:0;z-index:9999;pointer-events:none;background-repeat:repeat}
+
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .sum-card{position:relative;background:#fff;border:1px solid #dbe5f1;border-radius:16px;padding:14px 16px 12px;box-shadow:0 6px 18px rgba(31,78,121,.07);overflow:hidden}
+  .sum-card.k{background:linear-gradient(135deg,#1F4E79 0%,#2b6296 100%);border-color:transparent;color:#fff}
+  .sum-card.k .s-label{color:#c9dff4}
+  .sum-card.k .s-note{color:#a9c5df}
+  .sum-card.m{background:linear-gradient(135deg,#fff9e3 0%,#fff1c2 100%);border-color:#e9c76d}
+  .s-label{font-size:16.5px;font-weight:700;color:#3b5a7c;letter-spacing:.3px}
+  .s-value{font-size:44px;font-weight:800;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .sc-value{font-size:44px;font-weight:800;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#C00000}
+  .s-note{font-size:15px;color:#8496ab;margin-top:4px}
+  .s-value-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .s-value-row .s-value{margin-top:0}
+  .rank-badge{display:inline-block;padding:2px 14px;border-radius:999px;font-size:22px;font-weight:800;border:2px solid #cfd6df;background:#f5f7fa;color:#7f7f7f;letter-spacing:2px;line-height:1.5}
+  .rank-jueshi{color:#C00000;border-color:#e8a0a0;background:linear-gradient(135deg,#fff2cc,#ffe4e4)}
+  .rank-taido{color:#B8860B;border-color:#e8c46a;background:#fff8e2}
+  .rank-zongshi{color:#7030A0;border-color:#c9a6e0;background:#f6eefc}
+  .rank-haojie{color:#2E75B6;border-color:#a8c9ea;background:#eef5fc}
+  .rank-xinxiu{color:#7f7f7f;border-color:#cfd6df;background:#f5f7fa}
+
+  /* ---------- main grid ---------- */
+  .main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;
+    grid-template-areas:"prof traits" "inner inner" "out tank";}
+  .c-prof{grid-area:prof}.c-traits{grid-area:traits}.c-inner{grid-area:inner}.c-out{grid-area:out}.c-tank{grid-area:tank}
+  .card{background:#fff;border:1px solid #dbe5f1;border-radius:16px;padding:14px 16px 12px;box-shadow:0 4px 14px rgba(31,78,121,.05)}
+  .card h2{margin:0 0 8px;font-size:18px;color:#1F4E79;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:4px;height:15px;background:#1F4E79;border-radius:2px;display:inline-block;flex:none}
+  .card h2 small{font-weight:500;font-size:15.5px;color:#8aa0b8;margin-left:2px}
+
+  /* ---------- inputs ---------- */
+  .frow{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:5px 2px;border-bottom:1px dashed #e6eef7}
+  .frow:last-of-type{border-bottom:none}
+  .frow label{font-size:17px;color:#33475e}
+  .frow label small{color:#8aa0b8;font-size:15px;font-weight:500;margin-left:4px}
+  .frow .tg{justify-self:end;width:52px}
+  .grades{justify-self:end;display:flex;gap:6px}
+  .grades .tg{width:38px}
+  .build-note{font-size:15px;color:#8aa0b8;padding:6px 2px 2px;line-height:1.5}
+  .build-note.note-one-line{white-space:nowrap;font-size:13px;letter-spacing:-.2px}
+  select,input[type=number]{width:100%;padding:7px 9px;border:1px solid #cfdbea;border-radius:9px;font:inherit;font-size:17.5px;font-weight:600;color:#12263a;background:#fbfdff;font-variant-numeric:tabular-nums}
+  input[type=number]{text-align:right}
+  select:focus,input:focus{outline:none;border-color:#2E6DA4;box-shadow:0 0 0 3px rgba(46,109,164,.18);background:#fff}
+
+  /* ---------- table-like rows ---------- */
+  .thead{display:grid;gap:6px;font-size:15px;color:#7b8ea6;font-weight:700;padding:2px 4px 5px;border-bottom:2px solid #e3ecf7}
+  .row{display:grid;gap:6px;align-items:center;padding:4px 4px;border-bottom:1px dashed #edf2f9;transition:opacity .15s}
+  .row:last-child{border-bottom:none}
+  .thead.inner,.inner-row{grid-template-columns:minmax(120px,1fr) 44px 44px minmax(150px,1.5fr)}
+  .thead.trait,.trait-row{grid-template-columns:minmax(0,1fr) 56px}
+  .thead.roll,.roll-row{grid-template-columns:minmax(110px,1fr) 104px minmax(110px,1.15fr)}
+  .thead span:nth-child(2),.thead span:nth-child(3){text-align:center}
+  .trait-row .tg{justify-self:end;width:52px}
+  .nm{font-size:17px;color:#22354b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nm em{font-style:normal;color:#1F4E79}
+  .nm small{color:#8aa0b8;font-size:15px;font-weight:500;margin-left:4px}
+  .row.off .nm{color:#9fb0c2}
+  .row.off .bar-cell{opacity:.55}
+  .tag-none .nm{color:#a9b7c7}
+  .dash{color:#b9c6d6;text-align:center;font-size:17px}
+
+  .tg{appearance:none;border:1px solid #c9d7e8;background:#f3f7fb;color:#93a2b5;font:inherit;font-size:16px;font-weight:700;border-radius:8px;height:28px;cursor:pointer;transition:all .12s;padding:0;width:44px}
+  .tg:hover{border-color:#8fb3d9}
+  .tg.on{background:#1F4E79;border-color:#1F4E79;color:#fff;box-shadow:0 2px 6px rgba(31,78,121,.25)}
+  .tg.ling.on{background:#7a5cc7;border-color:#7a5cc7;box-shadow:0 2px 6px rgba(122,92,199,.25)}
+  .tg:disabled{cursor:not-allowed;box-shadow:none}
+  .tg.locked{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 3px,transparent 3px 7px)}
+
+  .bar-cell{position:relative;height:28px;border-radius:8px;background:#eef4fb;overflow:hidden;display:flex;align-items:center;justify-content:flex-end}
+  .bar-cell .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(99,142,198,.44),rgba(99,142,198,.22));border-radius:0 4px 4px 0;transition:width .18s ease}
+  .bar-cell .val{position:relative;z-index:1;padding:0 8px;font-size:17px;font-weight:700;color:#1d3a5c;font-variant-numeric:tabular-nums}
+  .yimu{border-top:2px solid #e3ecf7;margin-top:2px;padding-top:6px}
+
+  .trow{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:8px 10px;background:#f1f6fc;border:1px dashed #c9dcef;border-radius:10px;font-size:17px;font-weight:700;color:#1F4E79}
+  .trow b{font-size:20px;color:#1F4E79;font-variant-numeric:tabular-nums}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:#f1f6fc;border:1px solid #dbe7f5;border-radius:999px;padding:3px 10px;font-size:15.5px;color:#3b5a7c;font-weight:600}
+  .chip b{color:#1F4E79;font-variant-numeric:tabular-nums}
+
+  /* ---------- details ---------- */
+  details.card{margin-top:14px;padding:0}
+  details.card summary{cursor:pointer;padding:12px 16px;font-weight:700;color:#1F4E79;font-size:18px;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary::before{content:"▸";transition:transform .15s;display:inline-block;color:#7da2c8}
+  details.card[open] summary::before{transform:rotate(90deg)}
+  .details-body{padding:0 16px 14px;font-size:16.5px;color:#40546c;line-height:1.75}
+  .notes{margin:0;padding-left:20px}
+  .notes li{margin-bottom:3px}
+  .foot{margin-top:18px;text-align:center;color:#93a6bb;font-size:15.5px}
+  .hidden{display:none!important}
+  .jump-btn{display:block;width:calc(100% - 4px);margin:12px 2px 2px;padding:9px;border:1px solid #2E6DA4;border-radius:9px;background:#f1f6fc;color:#1F4E79;font:inherit;font-size:17px;font-weight:700;cursor:pointer;transition:all .12s}
+  .jump-btn:hover{background:#1F4E79;color:#fff}
+  /* ---------- 公式圖第二頁 ---------- */
+  .topbar{display:flex;align-items:center;gap:10px;margin:14px 0}
+  .topbar h2{margin:0;font-size:21px;color:#1F4E79}
+  .back-btn{margin-left:auto;padding:7px 14px;border:1px solid #2E6DA4;border-radius:9px;background:#f1f6fc;color:#1F4E79;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+  .back-btn:hover{background:#1F4E79;color:#fff}
+  .chart-wrap{padding:10px 12px 4px;background:#fbfdff;border-top:1px solid #e3ecf7}
+  .chart-wrap svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
+  .chart-legend{display:flex;gap:16px;justify-content:center;font-size:15.5px;color:#40546c;margin-bottom:4px;font-weight:600}
+  .chart-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  .block-card{margin-bottom:14px;padding:0;overflow:hidden}
+  .block-head{padding:9px 14px;color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .block-head .formula{font-size:15.5px;font-weight:500;opacity:.92}
+  .table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ftable{width:100%;border-collapse:collapse;font-size:15.5px;font-variant-numeric:tabular-nums}
+  .ftable th,.ftable td{padding:4px 7px;text-align:right;border-bottom:1px solid #edf2f9;white-space:nowrap}
+  .ftable th{background:#f1f6fc;color:#1F4E79;font-weight:700;font-size:15px}
+  .ftable td:first-child,.ftable th:first-child{text-align:left;font-weight:700;background:#f5f7fa}
+  .ftable .grp-third{background:#fdf1ee}.ftable .grp-second{background:#f2f6fc}
+  .ftable th.g-third{background:#C00000;color:#fff}.ftable th.g-second{background:#1F4E79;color:#fff}
+  .ftable tr:hover td{background:#fffbe8}
+  .note-mini{font-size:15px;color:#8aa0b8;padding:6px 14px}
+
+  @media (max-width:860px){
+    .app{padding:14px 10px 40px}
+    .main-grid{grid-template-columns:1fr;grid-template-areas:"prof" "traits" "inner" "out" "tank";gap:10px}
+    .summary{grid-template-columns:1fr;gap:8px}
+    .sum-card{padding:11px 13px 9px}
+    .s-value,.sc-value{font-size:30px}
+    .s-label{font-size:13.5px}
+    .rank-badge{font-size:16px;padding:2px 11px}
+    .card{padding:12px 12px 10px}
+    .card h2{font-size:16px}
+    .card h2 small{font-size:12px}
+    /* 內功行：名稱／攜帶／靈韻／收益，窄屏下按鈕與收益條縮小 */
+    .thead.inner,.inner-row{grid-template-columns:minmax(0,1fr) 40px 40px minmax(84px,1.2fr);gap:4px}
+    .thead.roll,.roll-row{grid-template-columns:minmax(0,1fr) 76px minmax(84px,1.1fr);gap:4px}
+    .thead{font-size:12px}
+    .nm{font-size:13.5px}
+    .nm small{font-size:11.5px}
+    .bar-cell .val{font-size:13px;padding:0 4px}
+    .tg{width:40px;height:28px;font-size:13px}
+    .frow{grid-template-columns:1fr 120px;gap:6px;padding:4px 0}
+    .frow label{font-size:14px}
+    select,input[type=number]{font-size:14px;padding:6px 7px}
+    /* 兩條注在窄屏允許換行，避免溢出 */
+    .build-note.note-one-line{white-space:normal;font-size:12.5px;letter-spacing:0}
+    .sub{font-size:13px}
+    h1{font-size:20px}
+    .team-pill{font-size:12px}
+    .trow{font-size:13.5px}
+    .trow b{font-size:16px}
+    .chip{font-size:12.5px}
+    .details-body{font-size:13px}
+    .topbar h2{font-size:18px}
+    .ftable{font-size:13px;min-width:560px}
+    .ftable th{font-size:12.5px}
+    .block-head{font-size:14px}
+    .block-head .formula{font-size:12px}
+    .note-mini{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="title-row">
+      <h1>台服3.1.1版本 PVP內功計算器</h1>
+      <span class="team-pill">防守團 2026.12.18更新</span>
+    </div>
+    <p class="sub">台服改版製作「音免」，運算支持「阿娟」，底層公式來源「折字為安/滿天星河/月望舒等」</p>
+    <div class="summary" id="topSummary">
+      <div class="sum-card k">
+        <div class="s-label">防守團總收益 (%)</div>
+        <div class="s-value" id="vK2">37.66</div>
+        <div class="s-note">輸出詞條 ＋ 坦度×0.3 ＋ 內功特性</div>
+      </div>
+      <div class="sum-card l">
+        <div class="s-label">坦度總收益 (%)</div>
+        <div class="s-value" id="vL2">0.00</div>
+        <div class="s-note">坦度詞條換算輸出</div>
+      </div>
+      <div class="sum-card m">
+        <div class="s-label">輸出總收益 (%)</div>
+        <div class="s-value-row">
+          <div class="s-value" id="vM2">37.66</div>
+          <div class="rank-badge rank-xinxiu" id="vRank">新秀</div>
+        </div>
+        <div class="s-note" id="rankNote"></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="pageCalc">
+  <main class="main-grid">
+
+    <!-- 職業與面板 -->
+    <section class="card c-prof">
+      <h2>職業與面板</h2>
+      <div class="frow">
+        <label for="prof">職業選擇</label>
+        <select id="prof"></select>
+      </div>
+      <div class="frow">
+        <label for="atk">面板攻擊輸入</label>
+        <input type="number" id="atk" inputmode="decimal" step="10" min="0">
+      </div>
+      <div class="frow">
+        <label for="elem">面板元素攻擊輸入</label>
+        <input type="number" id="elem" inputmode="decimal" step="10" min="0">
+      </div>
+      <div class="build-note note-one-line">注：當前面板輸入只影響破釜／破戟／蕩江斗.火的收益，沒帶可以不用填。</div>
+      <div class="frow">
+        <label>凜脈催元 <small>打造・基礎剩餘會心</small></label>
+        <span class="grades">
+          <button type="button" class="tg" data-kind="build" data-key="lm" data-grade="金" aria-pressed="false">金</button>
+          <button type="button" class="tg" data-kind="build" data-key="lm" data-grade="紫" aria-pressed="false">紫</button>
+        </span>
+      </div>
+      <div class="frow">
+        <label>照罪赦淵 <small>打造・基礎剩餘會心</small></label>
+        <span class="grades">
+          <button type="button" class="tg" data-kind="build" data-key="zs" data-grade="金" aria-pressed="false">金</button>
+          <button type="button" class="tg" data-kind="build" data-key="zs" data-grade="紫" aria-pressed="false">紫</button>
+        </span>
+      </div>
+      <div class="build-note note-one-line">注：其它打造對內功收益影響可忽略不計。</div>
+    </section>
+
+    <!-- 特質 -->
+    <section class="card c-traits">
+      <h2>特質</h2>
+      <div class="thead trait"><span>特質</span><span>是否</span></div>
+      <div id="traitRows"></div>
+      <div class="chips" id="coefChips">
+        <span class="chip">攻擊係數 <b id="cT5"></b></span>
+        <span class="chip">元素係數 <b id="cU5"></b></span>
+        <span class="chip">會心係數 <b id="cV5"></b></span>
+      </div>
+    </section>
+
+    <!-- 內功 -->
+    <section class="card c-inner">
+      <h2>內功 <small>攜帶＝計入內功特性總收益；靈韻＝額外增量</small></h2>
+      <div class="thead inner"><span>內功</span><span>攜帶</span><span>靈韻</span><span>收益 %</span></div>
+      <div id="innerRows"></div>
+      <div id="yimuWrap"></div>
+      <div class="trow"><span>內功特性總收益（僅計攜帶＝是）</span><b id="vI21">0.00</b></div>
+    </section>
+
+    <!-- 輸出詞條 -->
+    <section class="card c-out">
+      <h2>輸出詞條 <small>數值填整數</small></h2>
+      <div class="thead roll"><span>詞條類型</span><span>數值</span><span>收益 %</span></div>
+      <div id="outRows"></div>
+      <div class="trow"><span>內功輸出詞條總收益</span><b id="vI19">0.00</b></div>
+    </section>
+
+    <!-- 坦度詞條 -->
+    <section class="card c-tank">
+      <h2>坦度詞條 <small>數值填整數</small></h2>
+      <div class="thead roll"><span>詞條類型</span><span>數值</span><span>收益 %</span></div>
+      <div id="tankRows"></div>
+      <div class="trow"><span>坦度詞條總收益</span><b id="vI36">0.00</b></div>
+      <button type="button" class="jump-btn" id="toFormula">查看第三賽年屬性公式圖 →</button>
+    </section>
+
+  </main>
+
+  <details class="card">
+    <summary>係數明細</summary>
+    <div class="details-body">
+      <div class="chips" style="margin-top:0">
+        <span class="chip">等效總分 P1 <b id="cP1"></b></span>
+        <span class="chip">輸出總計 I19 <b id="cI19"></b></span>
+        <span class="chip">特性總計 I21 <b id="cI21"></b></span>
+        <span class="chip">坦度總計 I36 <b id="cI36"></b></span>
+      </div>
+      <p style="margin:10px 0 0">T5＝1.03＋S25×會心係數＋S28×0.07＋神相0.08＋碎夢0.02＋血河0.03＋S27×龍泉稀釋；U5＝1.2×(1＋S25×會心係數＋神相0.08＋碎夢0.02＋S29×0.04＋血河0.03＋S27×龍泉稀釋)；V5＝1.5×((4200+9000)/(基礎剩餘會心 3000/碎夢3410＋凜脈催元金1000/紫800＋照罪赦淵金500/紫400＋破霄1200＋會心H13＋身法×1.6＋9000))^2×(1＋S26×0.06＋神相0.05＋碎夢0.06＋0.015)×(1＋昆吾P14×0.08)；T7＝(面板攻擊＋500＋灼鋒1200＋逢虛1000)×(1＋0.008＋破釜0.08＋蕩火0.06＋破戟0.065)；蕩江斗.火＝攻擊+6%＋元素攻擊+6%（灵韵各再+2%）；T5/U5 會心係數：神相0.08、其他0.06（碎夢刀意只加在 V5 會心係數 +0.06，不加 T5/U5）。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>說明</summary>
+    <div class="details-body">
+      <ol class="notes">
+        <li>職業選項 11 種；內功 13 項＋一木周天開關；特質 5 項。標籤內功依 AI 爆發占比／AJ 額外技能增強／AK 基準 1.06 自動換算。</li>
+        <li>攜帶選「是」才計入內功特性總收益；靈韻選「是」加上該內功靈韻增量；一木周天為是/否開關、收益固定 1.5%。</li>
+        <li>職業詞條隨職業自動改名／換算：潮光・九靈→耐力、血河・龍吟→根骨、玄機→身法，其他職業無收益；潮光 1 耐力＝1 會心、九靈／血河 1 點＝1.65 攻擊、龍吟／玄機 1 點＝2 破防。</li>
+        <li>打造「凜脈催元／照罪赦淵」各有「無／金／紫」三態、金紫二選一：凜脈金+1000／紫+800、照罪金+500／紫+400（碎夢 3410 也直接加），只影響 V5 會心係數，不另加攻擊／元素收益；碎夢自動套用刀意：基礎剩餘會心 3000→3410、會心係數 V5 +0.06（只加會心係數，不加攻擊／元素係數）；神相／玄機／龍吟自動鎖定攜帶本命大特（冰焰鳴決／穿雲滅／龍泉鳴＝是，不能點否）。</li>
+        <li>大特質（冰焰鳴決／穿雲滅／龍泉鳴）一般最多同時開 2 個；鎖定項（神相冰焰／玄機穿雲／龍吟龍泉）不佔名額，這三個職業可三個全開；內功攜帶最多 6 個（一木周天不計）；超過時自動關閉最早開啟的那個。</li>
+        <li>1% 傷害等效面板 W5＝625；所有收益單位「% 等效傷害」。防守團總收益＝輸出總收益＋坦度總收益×0.3＋內功特性總收益。</li>
+        <li>日月／逢虛稀釋：防守團自帶 5% 增傷與日月、逢虛同乘區。日月選「否」仍有默認 5/105＝4.76%；選「是」才與逢虛聯動 5/(1.05＋逢虛2%)。逢虛 D8＝2/(1.05＋日月5%)。</li>
+        <li>標籤內功與梵鈴訣共用技強區互相稀釋：標籤＝12/(1.06＋額外增強＋梵鈴4%若開)×爆發占比×100；梵鈴4%＝4/(1.06＋額外增強＋標籤12%×爆發占比若開)×100。</li>
+        <li>靈韻按增量計並併入收益：破霄＝600×V5/W5＋2、灼鋒＝600×T5/W5＋2、逢虛＝280攻＋160元素＋0.5%傷、梵鈴＝300×0.85/W5＋1%技強、標籤＝3%標籤技能增強、熔甲＝600破防＋0.91×X5、破戟＝提高一檔增量、昆吾＝4.8會傷、貫山月＝3流派剋制（潮光自帶 12% 流派剋制、覆蓋率 3/11，會稀釋貫山月邊際收益）、日月＝2.5%傷害、蕩金＝3會傷、蕩火＝2%攻+2%元素攻、破釜＝2.5%攻；同乘區互相稀釋。</li>
+        <li>收益藍條採自動刻度；攜帶＝否時該行收益（含靈韻）不計入總分。</li>
+        <li>段位：輸出總收益 ≥72 絕世、≥68 泰斗、≥62 宗師、≥56 豪傑、&lt;56 新秀。</li>
+      </ol>
+    </div>
+  </details>
+
+  <div class="foot">如有魔改或優化需求，請到Discord與我聯繫，請勿擅自發佈未知版本。</div>
+  </div><!-- /pageCalc -->
+
+  <div id="pageFormula" class="hidden">
+    <div class="topbar"><h2>第三賽年屬性公式圖</h2><button type="button" class="back-btn" id="backCalc">← 返回計算器</button></div>
+    <div id="formulaBlocks"></div>
+    <div class="foot">資料來源：第三賽年屬性公式計算圖；第三賽年在前、第二賽年在後，欄位已互換。</div>
+  </div>
+</div>
+
+<script>
+/* ---------- 公式圖資料（第二賽年／第三賽年欄位已互換，第三賽年在前） ---------- */
+var FORMULA_DATA = {"blocks":[{"name":"防御穿透率","color":"#2F5597","inputLabel":"剩餘防禦","rateLabel":"防御穿透率","growthLabel":"涨幅","c2":19036,"c3":62608,"rows":[[0,0.9,0.0234022138494303,0.9,0.00710388724710165],[400,0.879419633669479,0.0229743527871613,0.893651599796851,0.00706380697668885],[800,0.859669288162936,0.0225639953954278,0.88738329548322,0.00702423948183939],[1200,0.84069974303222,0.0221701054189678,0.881193580742227,0.00698517513413899],[1600,0.822465594107385,0.0217917269638654,0.875080986792923,0.00694660454514495],[2000,0.804924890663624,0.0214279768573706,0.869044081228331,0.00690851855896102],[2400,0.78803881321142,0.0210780378631275,0.863081466896382,0.00687090824507997],[2800,0.771771386700861,0.020741152642118,0.857191780821918,0.0068337648914949],[3200,0.756089224680698,0.0204166183654264,0.851373693168004,0.00679707999805679],[3600,0.740961300583142,0.0201037818981888,0.845625906234896,0.00676084527007537],[4000,0.726358742837298,0.0198020354853059,0.839947153495076,0.00672505261215073],[4400,0.712254650964329,0.0195108128789683,0.834336198662846,0.00668969412222453],[4800,0.698623930189629,0.0192295858560987,0.828791834797057,0.00665476208584393],[5200,0.685443142432745,0.018957861080658,0.823312883435583,0.00662024897062819],[5600,0.672690371813606,0.0186951772716266,0.817898193760263,0.00658614742093078],[6000,0.660345103051606,0.0184411026424682,0.812546641791045,0.00655245025268569],[6400,0.648388111338261,0.018195232582195,0.807257129608162,0.00651915044843765],[6800,0.636801362440006,0.0179571875518509,0.802028584601199,0.00648624115253838],[7200,0.62556792193932,0.0177266111734218,0.796859958743984,0.00645371566651298],[7600,0.614671872653552,0.0175031684909395,0.791750227894257,0.00642156744458222],[8000,0.604098239384525,0.0172865443859598,0.786698391117154,0.00638979008933727],[8400,0.593832920250766,0.0170764421316423,0.781703470031546,0.00635837734756062],[8800,0.583862623940222,0.0168725820715063,0.776764508178356,0.00632732310618889],[9200,0.574174812296359,0.0166747004104859,0.771880570409982,0.00629662138840725],[9600,0.564757647716162,0.0164825481073161,0.767050742300022,0.0062662663498787],[10000,0.555599944895991,null,0.762274129572499,null]]},{"name":"元素穿透率","color":"#548235","inputLabel":"剩餘元抗","rateLabel":"元素穿透率","growthLabel":"漲幅","c2":4759,"c3":15631,"rows":[[0,0.9,0.0469142173535691,0.9,0.0142370033955253],[200,0.859669288162936,0.0452343469709851,0.887366559282421,0.0140771827469888],[400,0.822465594107385,0.0436866564423,0.875048343833822,0.0139214064040123],[600,0.78803881321142,0.0422563733059609,0.863033700942641,0.0137695251030197],[800,0.756089224680698,0.0409308515063325,0.851311545249833,0.0136213968492018],[1000,0.726358742837298,0.0396992021732505,0.839871324634719,0.0134768864794661],[1200,0.698623930189629,0.0385519987540552,0.828702988533064,0.0133358652565436],[1400,0.672690371813606,0.0374810395970802,0.817796958487464,0.0131982104916983],[1600,0.648388111338261,0.0364791553380741,0.807144100748651,0.0130638051937104],[1800,0.62556792193932,0.035540051526503,0.796735700763009,0.0129325377420231],[2000,0.604098239384525,0.034658179192465,0.786563439396518,0.0128043015821391],[2200,0.583862623940222,0.0338286277331861,0.776619370758791,0.0126789949415136],[2400,0.564757647716162,0.0330470357543269,0.766895901502967,0.0125565205643576],[2600,0.546691126511754,0.0323095164503386,0.757385771488125,0.012436785463894],[2800,0.529580632358778,0.0316125948311004,0.748082035700722,0.0123197006907476],[3000,0.513352236112901,0.0309531546573594,0.738978047340454,0.0122051811162498],[3200,0.497939439628094,0.0303283933771952,0.730067441983963,0.0120931452295539],[3400,0.483282264983454,0.0297357836906247,0.721344122747097,0.0119835149475427],[3600,0.469326474458667,0.0291730406322497,0.712802246373044,0.0118762154365981],[3800,0.45602289987148,0.0286380932693715,0.70443621017961,0.0117711749453773],[4000,0.443326863797237,0.0281290602778721,0.696240639804391,0.0116683246478122],[4200,0.431197678312312,0.0276442287898995,0.688210377691493,0.0115675984956083],[4400,0.419598209411508,0.027182036013262,0.680340472267985,0.0114689330795785],[4600,0.40849449727535,0.0267410532079278,0.672626167762345,0.0113722674992067],[4800,0.397855424207553,0.0263199716744231,0.665062894620919,0.0112775432398662],[5000,0.387652423404037,null,0.657646260481799,null]]},{"name":"命中率","color":"#BF8F00","inputLabel":"剩余命中","rateLabel":"命中率","growthLabel":"漲幅","c2":10688,"c3":35190,"rows":[[-500,0.879819395367099,-0.0163034755328736,0.929388872874027,-0.00446637353056934],[-400,0.894401244167963,-0.0157379418177893,0.933558493820063,-0.00442113767114438],[-300,0.908702348864074,-0.0152031252700662,0.937704213241617,-0.00437662773447745],[-200,0.922730739893211,-0.0146967330278228,0.941826236067448,-0.00433282748793429],[-100,0.936494144314318,-0.0142166901954546,0.945924764890282,-0.0042897211681241],[0,0.95,-0.013761114746526,0.95,-0.00424729346421737],[100,0.963255469039674,-0.0133282958056779,0.954052139416265,-0.00420552950196485],[200,0.976267450404115,-0.0129166747910844,0.958081378920599,-0.00416441482838936],[300,0.989042591918457,-0.012524828987912,0.962087912087912,-0.0041239353971122],[400,1.0015873015873,-0.0121514571953586,0.966071930317505,-0.00408407755428875],[500,1.01390775831248,-0.0117953671486456,0.970033622863547,-0.00404482802511996],[600,1.02600992204111,-0.0114554644654548,0.973973176865046,-0.00400617390091596],[700,1.037899543379,-0.0111307429058933,0.977890777375314,-0.00396810262668135],[800,1.04958217270195,-0.0108202757677384,0.981786607390942,-0.00393060198920248],[900,1.06106316879531,-0.0105232082658192,0.985660847880299,-0.00389366010561065],[1000,1.07234770704997,-0.0102387507669363,0.98951367781155,-0.0038572654123985],[1100,1.08344078724126,-0.00996617277055967,0.993345274180215,-0.00382140665487107],[1200,1.09434724091521,-0.00970479754132658,0.997155812036274,-0.00378607287701061],[1300,1.10507173840507,-0.00945399731265151,1.00094546451083,-0.0037512534117351],[1400,1.11561879549967,null,1.00471440284231,null]]},{"name":"會心率","color":"#7030A0","inputLabel":"剩余会心","rateLabel":"會心率","growthLabel":"漲幅","c2":2736,"c3":8988,"rows":[[0,0,null,0,null],[400,0.146683673469388,0.773755656108597,0.0489987217724755,0.918267266040049],[800,0.260180995475113,0.347560975609756,0.0939926440539436,0.44110718492344],[1200,0.350609756097561,0.210332103321033,0.13545347467609,0.282961843596525],[1600,0.424354243542435,0.144425675675676,0.173781639591991,0.204495813614853],[2000,0.485641891891892,0.106542056074766,0.209319257371678,0.157850368809273],[2400,0.537383177570094,0.0823699421965316,0.242360379346681,0.1270783847981],[2800,0.581647398843931,0.065845206006931,0.273159144893112,0.105349524122087],[3200,0.619946091644205,0.0539772727272729,0.301936330817197,0.0892516682554814],[3600,0.653409090909091,0.0451306413301662,0.328884652049571,0.0768914895801252],[4000,0.682897862232779,0.0383408071748879,0.354173082845704,0.0671347475351063],[4400,0.709080717488789,0.0330052113491604,0.37795040334628,0.0592610174855606],[4800,0.732484076433121,0.0287298387096773,0.400348128807659,0.0527910910628697],[5200,0.753528225806452,0.0252473054776319,0.421482943332394,0.0473940646685369],[5600,0.772552783109405,0.0223704866562009,0.441458733205374,0.0428342674139313],[6000,0.789835164835165,0.0199649737302978,0.460368294635709,0.0389394333246687],[6400,0.805604203152364,0.0179320469798658,0.478294775149467,0.0355808208766151],[6800,0.82005033557047,0.0161977834612108,0.495312895870281,0.0326603584354426],[7200,0.833333333333334,0.0147058823529411,0.511489992587102,0.0301020818262197],[7600,0.845588235294118,0.0134128166915053,0.526886906197251,0.0278462815857634],[8000,0.856929955290611,0.0122844827586206,0.541558747351071,0.0258454106280193],[8400,0.867456896551724,0.011293837923519,0.555555555555556,0.0240611648302227],[8800,0.877253814147018,0.0104192054594199,0.568922869350124,0.0224623627966492],[9200,0.886394101876676,0.00964303840297754,0.581702221244777,0.0210233811435148],[9600,0.894941634241245,0.00895100502512558,0.593931568754035,0.0197229829365915],[10000,0.902952261306533,null,0.605645670950074,null]]}],"coef":{"second":[["防御系数",19036],["忽视系数",4759],["格挡系数",10688],["会抗系数",2736]],"third":[["防御系数",62608],["忽视系数",15631],["格挡系数",35190],["会抗系数",8988]]}};
+function renderFormulaPage(){
+  function chartSvg(b){
+    var pts = b.rows.map(function(r){ return {x:r[0], t:r[3], s:r[1]}; });
+    var xs = pts.map(function(p){return p.x;});
+    var minX = Math.min.apply(null,xs), maxX = Math.max.apply(null,xs);
+    var ys = []; pts.forEach(function(p){ ys.push(p.t, p.s); });
+    var minY = Math.min.apply(null,ys), maxY = Math.max.apply(null,ys);
+    var W=760,H=230,L=52,R=14,T=16,B=30;
+    var sx = function(x){ return L + (x-minX)/( (maxX-minX)||1 )*(W-L-R); };
+    var sy = function(y){ return H-B - (y-minY)/( (maxY-minY)||1 )*(H-T-B); };
+    var poly = function(key,color){
+      return '<polyline fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" ' +
+             'points="'+pts.map(function(p){return sx(p.x).toFixed(1)+','+sy(p[key]).toFixed(1);}).join(' ')+'"/>';
+    };
+    var grid='';
+    for (var i=0;i<=4;i++){
+      var yy = minY+(maxY-minY)*i/4, py = sy(yy);
+      grid += '<line x1="'+L+'" y1="'+py.toFixed(1)+'" x2="'+(W-R)+'" y2="'+py.toFixed(1)+'" stroke="#e9f0f8" stroke-width="1"/>';
+      grid += '<text x="'+(L-6)+'" y="'+(py+4).toFixed(1)+'" text-anchor="end" font-size="10" fill="#7b8ea6">'+(yy*100).toFixed(0)+'%</text>';
+    }
+    var xlab = [minX, maxX].map(function(x){
+      return '<text x="'+sx(x).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#7b8ea6">'+x+'</text>';
+    }).join('');
+    return '<div class="chart-legend"><span><i style="background:#C00000"></i>第三賽年</span>' +
+           '<span><i style="background:#1F4E79"></i>第二賽年</span></div>' +
+           '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+b.name+' 第三賽年與第二賽年對比折線圖">' +
+           grid + poly('s','#1F4E79') + poly('t','#C00000') + xlab + '</svg>';
+  }
+  document.getElementById('formulaBlocks').innerHTML = FORMULA_DATA.blocks.map(function(b){
+    var head = '<div class="block-head" style="background:'+b.color+'">' + b.name + '</div>';
+    var tbl = '<div class="table-scroll"><table class="ftable"><thead><tr>' +
+      '<th>'+b.inputLabel+'</th>' +
+      '<th class="g-third">第三賽年 '+b.rateLabel+'</th><th class="g-third">漲幅</th>' +
+      '<th class="g-second">第二賽年 '+b.rateLabel+'</th><th class="g-second">漲幅</th>' +
+      '</tr></thead><tbody>';
+    b.rows.forEach(function(row){
+      var j=row[0], tRate=row[3], tGrow=row[4], sRate=row[1], sGrow=row[2];
+      function pct(v){ return (v===null||v===undefined) ? '—' : (v*100).toFixed(2)+'%'; }
+      tbl += '<tr><td>'+j+'</td>' +
+        '<td class="grp-third">'+(tRate*100).toFixed(2)+'%</td><td class="grp-third">'+pct(tGrow)+'</td>' +
+        '<td class="grp-second">'+(sRate*100).toFixed(2)+'%</td><td class="grp-second">'+pct(sGrow)+'</td></tr>';
+    });
+    tbl += '</tbody></table></div><div class="note-mini">註：第三賽年與第二賽年兩組欄位已互換，第三賽年顯示在前；「—」表示該格無漲幅資料。</div>';
+    return '<section class="card block-card">'+head+tbl+'<div class="chart-wrap">'+chartSvg(b)+'</div></section>';
+  }).join('');
+}
+(function(){
+  renderFormulaPage();
+  var pc=document.getElementById('pageCalc'), pf=document.getElementById('pageFormula');
+  document.getElementById('toFormula').addEventListener('click',function(){
+    pc.classList.add('hidden'); pf.classList.remove('hidden');
+    document.getElementById('topSummary').classList.add('hidden');
+    window.scrollTo(0,0);
+  });
+  document.getElementById('backCalc').addEventListener('click',function(){
+    pf.classList.add('hidden'); pc.classList.remove('hidden');
+    document.getElementById('topSummary').classList.remove('hidden');
+    window.scrollTo(0,0);
+  });
+})();
+</script>
+
+<script id="core">
+/*CORE_START*/
+const W5 = 625;
+const X5 = 0.75;
+
+const PROF_LIST = [
+  { name:'九靈', tag:'斷金戈', ai:0.5,  aj:0.10, ak:1.06 },
+  { name:'碎夢', tag:'斷金戈', ai:0.4,  aj:0,    ak:1.06 },
+  { name:'神相', tag:'滅陣',   ai:0.7,  aj:0.17, ak:1.06 },
+  { name:'血河', tag:'滅陣',   ai:0.55, aj:0,    ak:1.06 },
+  { name:'潮光', tag:'不推薦',     ai:0,    aj:0,    ak:1.06 },
+  { name:'龍吟', tag:'點明爐', ai:0.45, aj:0,    ak:1.06 },
+  { name:'玄機', tag:'滅陣',   ai:0.4,  aj:0.05, ak:1.06 },
+  { name:'滄瀾', tag:'斷金戈', ai:0.6,  aj:0,    ak:1.06 },
+  { name:'破鐵衣', tag:'不推薦',   ai:0,    aj:0,    ak:1.06 },
+  { name:'御鐵衣', tag:'不推薦',   ai:0,    aj:0,    ak:1.06 },
+  { name:'天問', tag:'不推薦',     ai:0,    aj:0,    ak:1.06 },
+];
+const PROF_MAP = Object.fromEntries(PROF_LIST.map(p => [p.name, p]));
+
+const INNER_ROWS = [
+  { r:7,  name:'破霄摧星' },
+  { r:8,  name:'逢虛' },
+  { r:9,  name:'灼鋒淨域' },
+  { r:10, name:'梵鈴訣' },
+  { r:11, name:null },          // 標籤內功：隨職業變
+  { r:12, name:'熔甲' },
+  { r:13, name:'破戟' },
+  { r:14, name:'昆吾斷玉' },
+  { r:15, name:'貫山月' },
+  { r:16, name:'日月兩儀' },
+  { r:17, name:'蕩江斗.金' },
+  { r:18, name:'蕩江斗.火' },
+  { r:19, name:'破釜' },
+];
+const TRAITS = [
+  { r:25, name:'冰焰鳴決' },
+  { r:26, name:'穿雲滅' },
+  { r:27, name:'龍泉鳴' },
+  { r:28, name:'一線牽' },
+  { r:29, name:'向天歌' },
+];
+const OUT_ROLLS = [
+  { r:7,  name:'破盾' },
+  { r:8,  name:'攻擊' },
+  { r:9,  name:'力量／氣海' },
+  { r:10, name:'破防' },
+  { r:35, name:'最大攻擊' },
+  { r:36, name:'最小攻擊' },
+  { r:12, name:'全元素攻擊' },
+  { r:13, name:'會心' },
+  { r:14, name:'命中' },
+  { r:37, name:'內功克制' },
+  { r:38, name:'外功克制' },
+  { r:16, name:'身法' },
+  { r:17, name:'元素·流派' },
+  { r:18, name:'職業詞條' },
+];
+const TANK_ROLLS = [
+  { r:23, name:'根骨' },
+  { r:24, name:'耐力' },
+  { r:25, name:'抗內/外會心' },
+  { r:26, name:'內/外功防禦' },
+  { r:27, name:'內/外功氣盾' },
+  { r:28, name:'內/外功抵禦' },
+  { r:30, name:'氣血上限' },
+  { r:31, name:'全元素抗' },
+  { r:32, name:'防禦' },
+  { r:33, name:'氣盾' },
+];
+
+function jobRollName(prof){
+  if (prof === '潮光' || prof === '九靈') return '耐力';
+  if (prof === '血河' || prof === '龍吟') return '根骨';
+  if (prof === '玄機') return '身法';
+  return '';
+}
+
+function initialState(){
+  return {
+    prof: '九靈',
+    atk: '30000',
+    elem: '11000',
+    c: { 7:true, 8:true, 9:true, 10:false, 11:true, 12:false, 13:false, 14:true, 15:true, 16:false, 17:false, 18:false, 19:false, 20:true },
+    d: { 7:false, 8:false, 9:false, 10:false, 11:false, 12:false, 13:false, 14:false, 15:false, 16:false, 17:false, 18:false, 19:false },
+    t: { 25:true, 26:true, 27:false, 28:true, 29:false },
+    cOrder: [7, 8, 9, 11, 14, 15],   // 內功攜帶開啟順序（最多 6，一木周天不計）
+    tOrder: [25, 26],                // 大特開啟順序（非鎖定最多 2，鎖定不佔名額）
+    build: { lm:'', zs:'' },         // 打造：凜脈催元(金1000/紫800)／照罪赦淵(金500/紫400) 基礎剩餘會心
+    h:  { 7:0, 8:0, 9:0, 10:0, 35:0, 36:0, 12:0, 13:0, 14:0, 37:0, 38:0, 16:0, 17:0, 18:0 },
+    ht: { 23:0, 24:0, 25:0, 26:0, 27:0, 28:0, 30:0, 31:0, 32:0, 33:0 },
+  };
+}
+
+/* ---------- 選擇規則：大特非鎖定最多 2（鎖定不佔名額）、內功攜帶最多 6 ---------- */
+const BIG_TRAITS = [25, 26, 27];   // 冰焰鳴決 / 穿雲滅 / 龍泉鳴
+const MAX_BIG = 2, MAX_INNER = 6;
+function lockedTrait(prof){
+  if (prof === '神相') return 25;  // 冰焰鳴決
+  if (prof === '玄機') return 26;  // 穿雲滅
+  if (prof === '龍吟') return 27;  // 龍泉鳴
+  return null;
+}
+function removeFromOrder(arr, v){
+  const i = arr.indexOf(v);
+  if (i !== -1) arr.splice(i, 1);
+}
+function normalizeState(state){
+  if (!Array.isArray(state.tOrder)) state.tOrder = [];
+  if (!Array.isArray(state.cOrder)) state.cOrder = [];
+  if (!state.build || typeof state.build !== 'object') state.build = { lm:'', zs:'' };
+  ['lm','zs'].forEach(function(k){
+    var g = state.build[k];
+    if (g === true) g = '金';
+    if (g !== '金' && g !== '紫') g = '';
+    state.build[k] = g;
+  });
+  const lk = lockedTrait(state.prof);
+
+  /* 本職業大特鎖定「是」 */
+  if (lk !== null){
+    if (!state.t[lk]) state.t[lk] = true;
+    if (state.tOrder.indexOf(lk) === -1) state.tOrder.push(lk);
+  }
+
+  /* 除鎖定大特外最多再開 2 個（鎖定不佔名額）→ 神相／玄機／龍吟可三個大特全開；其他職業最多 2 個。超過就自動關最早開的 */
+  const bigOpen = () => BIG_TRAITS.filter(r => !!state.t[r] && r !== lk).length;
+  while (bigOpen() > MAX_BIG){
+    let victim = -1;
+    for (let i = 0; i < state.tOrder.length; i++){
+      const rr = state.tOrder[i];
+      if (rr !== lk && BIG_TRAITS.indexOf(rr) !== -1 && state.t[rr]){ victim = i; break; }
+    }
+    if (victim === -1) break;
+    state.t[state.tOrder[victim]] = false;
+    state.tOrder.splice(victim, 1);
+  }
+  state.tOrder = state.tOrder.filter(r => BIG_TRAITS.indexOf(r) !== -1 && !!state.t[r]);
+  BIG_TRAITS.forEach(r => { if (state.t[r] && state.tOrder.indexOf(r) === -1) state.tOrder.push(r); });
+
+  /* 內功攜帶最多 6 個（7-19，一木周天 20 不計）：超過就自動關最早開的 */
+  const innerOpen = () => { let n = 0; for (let r = 7; r <= 19; r++){ if (state.c[r]) n++; } return n; };
+  while (innerOpen() > MAX_INNER){
+    let vi = -1;
+    for (let k = 0; k < state.cOrder.length; k++){
+      const rc = state.cOrder[k];
+      if (rc >= 7 && rc <= 19 && state.c[rc]){ vi = k; break; }
+    }
+    if (vi === -1) break;
+    state.c[state.cOrder[vi]] = false;
+    state.cOrder.splice(vi, 1);
+  }
+  state.cOrder = state.cOrder.filter(r => r >= 7 && r <= 19 && !!state.c[r]);
+  for (let r = 7; r <= 19; r++){ if (state.c[r] && state.cOrder.indexOf(r) === -1) state.cOrder.push(r); }
+  return state;
+}
+
+function compute(s){
+  const P = PROF_MAP[s.prof] || PROF_MAP['九靈'];
+  const ai = P.ai, aj = P.aj, ak = P.ak;
+
+  const C = r => !!s.c[r];
+  const D = r => !!s.d[r];
+  const T = r => !!s.t[r];
+  const H  = r => { const v = Number(s.h[r]);  return isFinite(v) ? v : 0; };
+  const HT = r => { const v = Number(s.ht[r]); return isFinite(v) ? v : 0; };
+
+  const atkEmpty = (s.atk === '' || s.atk === null || s.atk === undefined || isNaN(Number(s.atk)));
+  const atkVal   = atkEmpty ? 0 : Number(s.atk);
+  const elemVal  = (s.elem === '' || s.elem === null || s.elem === undefined || isNaN(Number(s.elem))) ? 0 : Number(s.elem);
+
+  const Y2 = s.prof === '神相' ? 1 : 0;
+  const Y3 = s.prof === '碎夢' ? 1 : 0;
+  const Y4 = s.prof === '血河' ? 1 : 0;
+  const S25 = (s.prof === '神相' || T(25)) ? 1 : 0;
+  const S26 = (s.prof === '玄機' || T(26)) ? 1 : 0;
+  const S27 = (s.prof === '龍吟' || T(27)) ? 1 : 0;
+  const S28 = T(28) ? 1 : 0;
+  const S29 = T(29) ? 1 : 0;
+  const critCoef = s.prof === '神相' ? 0.08 : 0.06;
+
+  const T5 = 1.03 + S25*critCoef + S28*0.07 + Y2*0.08 + Y3*0.02 + Y4*0.03
+           + S27 * (62608/(45000*(1-0.08)+62608) / (62608/(45000+62608)) - 1);
+  const U5 = 1.2 * (1 + S25*critCoef + Y2*0.08 + Y3*0.02 + S29*0.04 + Y4*0.03
+           + S27 * (15631/(9500*(1-0.08)+15631) / (15631/(9500+15631)) - 1));
+  const buildAdd = (key, gold, purple) => {
+    const g = s.build && s.build[key];
+    return g === '金' ? gold : g === '紫' ? purple : 0;
+  };
+  const baseCrit = (s.prof === '碎夢' ? 3410 : 3000)
+                 + buildAdd('lm', 1000, 800)
+                 + buildAdd('zs', 500, 400);
+  const V5 = 1.5 * Math.pow((4200+9000) / (baseCrit + (C(7)?1200:0) + H(13) + H(16)*1.6 + 9000), 2)
+           * (1 + S26*0.06 + Y2*0.05 + Y3*0.06 + 0.015)
+           * (1 + (C(14) ? 1 : 0)*0.08);
+
+  const T7 = atkEmpty ? 0 : (atkVal + 500 + (C(9)?1200:0) + (C(8)?1000:0))
+             * (1 + 0.008 + (C(19)?0.08:0) + (C(18)?0.06:0) + (C(13)?0.065:0));
+
+  /* ---- 內功收益 E7:E20 ---- */
+  const E = {};
+  E[7] = (C(7) ? 1200*V5/W5 + 4 : 4) + (D(7) ? 600*V5/W5 + 2 : 0);
+  E[8] = (1000*T5 + 640*U5)/W5 + 2/(1.05 + (C(16)?0.05:0))
+       + (D(8) ? 280*T5/W5 + 160*U5/W5 + 0.5/(1.05 + (C(16)?0.05:0) + (D(16)?0.025:0)) : 0);
+  E[9] = 1200*T5/W5 + 4 + (D(9) ? 600*T5/W5 + 2 : 0);
+  E[10] = 1200*0.85/W5 + 0.04/(ak + aj + (C(11) ? 0.12*ai : 0))*100
+        + (D(10) ? 300*0.85/W5 + 0.01/(ak + aj + (C(10)?0.04:0) + (C(11)?0.12*ai:0) + (D(11)?0.03*ai:0))*100 : 0);
+  const AH = ((ak + aj + (C(10)?0.04:0) + 0.12)/(ak + aj + (C(10)?0.04:0)) - 1) * ai * 100;   // 標籤內功匹配收益
+  E[11] = AH + (D(11) ? 0.03/(ak + aj + (C(10)?0.04:0) + (D(10)?0.01:0)) * ai * 100 : 0);
+  E[12] = 2000*X5/W5 + 3.64*X5 + (D(12) ? 600*X5/W5 + 0.91*X5 : 0);
+  E[13] = (atkEmpty ? 0 : (T7*0.03*T5 + elemVal*0.03*U5 + Math.min(T7*0.035, 1400)*T5)/W5)
+        + (D(13) ? (T7*0.04*T5 + elemVal*0.04*U5 + Math.min(T7*0.045, 1800)*T5 - T7*0.03*T5 - elemVal*0.03*U5 - Math.min(T7*0.035, 1400)*T5)/W5 : 0);
+  /* 會心原始值：基礎 3000 + 打造(凜脈/照罪) + 破霄摧星 + 會心詞條 + 身法。
+     打造與破霄同屬「基礎剩餘會心」，需一併計入會傷類內功的會心縮放。 */
+  const critRaw = (12000-9000) + buildAdd('lm',1000,800) + buildAdd('zs',500,400)
+                + (C(7)?1200:0) + H(13) + H(16)*1.6;
+  const ratio   = 200*1.15*critRaw/(critRaw + 9000);
+  /* 會傷類內功（昆吾斷玉／蕩江斗.金）收益隨實際會心率放大：會心率越高，會傷越有價值。
+     以預設會心（3000+破霄1200=4200）為基準，確保預設數值不變。 */
+  const CRIT_BASE_X = 4200;
+  const critRate    = ratio/200 + 0.05;
+  const critRateBase= 1.15*CRIT_BASE_X/(CRIT_BASE_X+9000) + 0.05;
+  const critScale   = critRate / critRateBase;
+  E[14] = (14.4/(163 + 10.8 + (s.prof==='九靈'?10:0) + (C(17)?12:0) + ratio)*100
+        + (D(14) ? 4.8/(163 + 10.8 + (s.prof==='九靈'?10:0) + ratio + (C(17)?12:0) + (D(17)?3:0))*100 : 0)) * critScale;
+  const cgBase = s.prof === '潮光' ? 12*3/11 : 0;   // 潮光自帶 12% 流派剋制、覆蓋率 3/11
+  E[15] = ((100+26.1+cgBase+10-57.2)/(100+26.1+cgBase-57.2)-1)*100*9/20
+        + (D(15) ? ((100+26.1+cgBase+13-57.2)/(100+26.1+cgBase+10-57.2)-1)*100*9/20 : 0);
+  E[16] = (C(16) ? 5/(1.05 + (C(8)?0.02:0)) : 5/1.05)
+        + (D(16) ? 2.5/(1.05 + (C(8)?0.02:0) + (D(8)?0.005:0)) : 0);
+  E[17] = (12/(163 + 10.8 + (s.prof==='九靈'?10:0) + (C(14)?14.4:0) + ratio)*100
+        + (D(17) ? 3/(163 + 10.8 + (s.prof==='九靈'?10:0) + ratio + (C(14)?14.4:0) + (D(14)?4.8:0))*100 : 0)) * critScale;
+  /* 蕩江斗.火：攻擊 +6%（灵韵 +2%）＋元素攻擊 +6%（灵韵 +2%） */
+  E[18] = (atkEmpty ? 0 : T7*0.06*T5/W5) + (D(18) ? T7*0.02*T5/W5 : 0)
+        + elemVal*0.06*U5/W5 + (D(18) ? elemVal*0.02*U5/W5 : 0);
+  E[19] = (atkEmpty ? 0 : T7*0.08*T5/W5) + (D(19) ? T7*0.025*T5/W5 : 0);
+  E[20] = C(20) ? 1.5 : 0;
+
+  /* ---- 輸出詞條 I7:I18 ---- */
+  const I = {};
+  const h7 = H(7);
+  I[7]  = ((h7 <= 2200) ? 2*h7 : (h7 <= 6600 ? 3300 + 0.5*h7 : 6600)) / W5;
+  I[8]  = H(8)*T5/W5;
+  I[9]  = H(9)*(14/3*T5 + 2*X5)/W5;
+  I[10] = H(10)*X5/W5;
+  I[35] = H(35)*0.5*T5/W5;   // 最大攻擊（各只有「攻擊」一半收益）
+  I[36] = H(36)*0.5*T5/W5;   // 最小攻擊（各只有「攻擊」一半收益）
+  I[12] = H(12)*U5/W5;
+  I[13] = V5*H(13)/W5;
+  I[14] = Math.min(H(14), 800)*1.4/W5;
+  I[37] = H(37)*0.25/W5;  // 內功克制（0.5 的一半）
+  I[38] = H(38)*0.25/W5;  // 外功克制（0.5 的一半）
+  I[16] = (V5*H(16)*1.6 + Math.min(H(16)*0.83, Math.max(0, 800 - H(14)))*1.4)/W5;
+  I[17] = H(17)*0.8*U5/W5;
+  I[18] = s.prof === '潮光' ? V5*H(18)/W5
+        : (s.prof === '九靈' || s.prof === '血河') ? 1.65*H(18)*T5/W5
+        : (s.prof === '龍吟' || s.prof === '玄機') ? 2*H(18)*X5/W5
+        : 0;
+  let sumI = 0;
+  OUT_ROLLS.forEach(it => { sumI += I[it.r] || 0; });
+  const I19 = sumI + S29*430*U5/W5 + S28*30*T5/W5;
+
+  /* ---- 坦度詞條 I23:I33 ---- */
+  const IT = {};
+  IT[23] = HT(23)*96/8714*1*0.8;
+  IT[24] = HT(24)*0.8/403*1.3 + HT(24)*6/826*0.9;
+  IT[25] = HT(25)/403*1.3/2;
+  IT[26] = HT(26)/1099*1.2/2;
+  IT[27] = HT(27)/690*1.5/2;
+  IT[28] = HT(28)/419*0.9/2;
+  IT[30] = HT(30) >= 146946 ? (HT(30)-146946)/10457*1*0.8 : 0;
+  IT[31] = HT(31)/246*0.42;
+  IT[32] = HT(32)/826*0.9;
+  IT[33] = s.prof === '御鐵衣' ? HT(33)/514*1.1*1.2 : HT(33)/514*1.1;
+  let I36 = 0;
+  TANK_ROLLS.forEach(it => { I36 += IT[it.r] || 0; });
+
+  /* ---- 匯總 ---- */
+  let I21 = 0;
+  for (let r = 7; r <= 19; r++) if (C(r)) I21 += E[r];
+  if (C(20)) I21 += E[20];
+
+  const K2 = I19 + I36*0.3 + I21;
+  const L2 = I36;
+  const M2 = I19 + I21;
+  const rank = M2 >= 72 ? '絕世' : M2 >= 68 ? '泰斗' : M2 >= 62 ? '宗師' : M2 >= 56 ? '豪傑' : '新秀';
+  const P1 = I19*W5 + I36*W5 + I21*W5;
+
+  return { T5, U5, V5, T7, E, I, IT, I19, I21, I36, K2, L2, M2, rank, P1,
+           S25, S26, S27, S28, S29, baseCrit, ai, aj, ak };
+}
+/*CORE_END*/
+</script>
+
+<script>
+(function(){
+  var state = initialState();
+
+  var RANK_CLASS = { '絕世':'rank-jueshi', '泰斗':'rank-taido', '宗師':'rank-zongshi', '豪傑':'rank-haojie', '新秀':'rank-xinxiu' };
+  var RANK_NOTE = {
+    '絕世': '這不是外掛？',
+    '泰斗': '版本答案，站著都贏',
+    '宗師': '一線水準，再摳一點就封頂',
+    '豪傑': '底子不錯，還有上升空間',
+    '新秀': '起步階段，先把內功與詞條補齊'
+  };
+
+  function fmt2(v){
+    if (!isFinite(v)) v = 0;
+    if (Math.abs(v) < 1e-9) v = 0;
+    return v.toFixed(2);
+  }
+  function fmtComma(v){
+    if (!isFinite(v)) v = 0;
+    if (Math.abs(v) < 1e-9) v = 0;
+    return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /* ---------- 建立固定 DOM ---------- */
+  var profSel = document.getElementById('prof');
+  profSel.innerHTML = PROF_LIST.map(function(p){ return '<option value="' + p.name + '">' + p.name + '</option>'; }).join('');
+  profSel.value = state.prof;
+
+  var atkInput = document.getElementById('atk');
+  var elemInput = document.getElementById('elem');
+  atkInput.value = state.atk;
+  elemInput.value = state.elem;
+
+  document.getElementById('innerRows').innerHTML = INNER_ROWS.map(function(it){
+    var nameHtml = it.r === 11
+      ? '<span id="iname11"></span><small>標籤內功</small>'
+      : it.name;
+    return '<div class="row inner-row" data-r="' + it.r + '" id="inrow' + it.r + '">'
+      + '<span class="nm">' + nameHtml + '</span>'
+      + '<button type="button" class="tg" data-kind="c" data-r="' + it.r + '" aria-pressed="false">否</button>'
+      + '<button type="button" class="tg ling" data-kind="d" data-r="' + it.r + '" aria-pressed="false">否</button>'
+      + '<div class="bar-cell"><i class="bar" id="ebar' + it.r + '"></i><span class="val" id="eval' + it.r + '">0.00</span></div>'
+      + '</div>';
+  }).join('');
+
+  document.getElementById('yimuWrap').innerHTML =
+    '<div class="row inner-row yimu" data-r="20" id="inrow20">'
+    + '<span class="nm">一木周天<small>固定收益 1.5%</small></span>'
+    + '<button type="button" class="tg" data-kind="c" data-r="20" aria-pressed="false">否</button>'
+    + '<span class="dash">—</span>'
+    + '<div class="bar-cell"><i class="bar" id="ebar20"></i><span class="val" id="eval20">0.00</span></div>'
+    + '</div>';
+
+  document.getElementById('traitRows').innerHTML = TRAITS.map(function(it){
+    return '<div class="row trait-row" data-r="' + it.r + '">'
+      + '<span class="nm">' + it.name + '<small id="tnote' + it.r + '"></small></span>'
+      + '<button type="button" class="tg" data-kind="t" data-r="' + it.r + '" aria-pressed="false">否</button>'
+      + '</div>';
+  }).join('');
+
+  document.getElementById('outRows').innerHTML = OUT_ROLLS.map(function(it){
+    var extra = it.r === 18 ? '<em id="jobRollName"></em>' : '';
+    /* 最小攻擊(36)／外功克制(38) 預設輸入 0 */
+    var defVal = (it.r === 36 || it.r === 38) ? '0' : '';
+    return '<div class="row roll-row" data-r="' + it.r + '">'
+      + '<span class="nm">' + it.name + extra + '</span>'
+      + '<input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-kind="h" data-r="' + it.r + '" id="hin' + it.r + '" value="' + defVal + '">'
+      + '<div class="bar-cell"><i class="bar" id="ibar' + it.r + '"></i><span class="val" id="ival' + it.r + '">0.00</span></div>'
+      + '</div>';
+  }).join('');
+
+  document.getElementById('tankRows').innerHTML = TANK_ROLLS.map(function(it){
+    return '<div class="row roll-row" data-r="' + it.r + '">'
+      + '<span class="nm">' + it.name + '</span>'
+      + '<input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-kind="ht" data-r="' + it.r + '" id="tin' + it.r + '" value="">'
+      + '<div class="bar-cell"><i class="bar" id="tbar' + it.r + '"></i><span class="val" id="tval' + it.r + '">0.00</span></div>'
+      + '</div>';
+  }).join('');
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.tg') : null;
+    if (!btn || btn.disabled) return;
+    var kind = btn.dataset.kind;
+    var r = Number(btn.dataset.r);
+    if (kind === 'c'){
+      var nv = !state.c[r];
+      state.c[r] = nv;
+      if (r >= 7 && r <= 19){
+        if (nv) state.cOrder.push(r); else removeFromOrder(state.cOrder, r);
+      }
+    } else if (kind === 'd'){
+      state.d[r] = !state.d[r];
+    } else if (kind === 't'){
+      if (lockedTrait(state.prof) === r) return;
+      var nt = !state.t[r];
+      state.t[r] = nt;
+      if (BIG_TRAITS.indexOf(r) !== -1){
+        if (nt) state.tOrder.push(r); else removeFromOrder(state.tOrder, r);
+      }
+    } else if (kind === 'build'){
+      var bk = btn.dataset.key, bg = btn.dataset.grade;
+      state.build[bk] = (state.build[bk] === bg) ? '' : bg;   // 同一打造金紫互斥，再點一次取消
+    }
+    refresh();
+  });
+
+  document.addEventListener('input', function(e){
+    var t = e.target;
+    if (t.id === 'atk'){ state.atk = t.value; refresh(); }
+    else if (t.id === 'elem'){ state.elem = t.value; refresh(); }
+    else if (t.dataset && t.dataset.kind === 'h'){ state.h[t.dataset.r] = t.value; refresh(); }
+    else if (t.dataset && t.dataset.kind === 'ht'){ state.ht[t.dataset.r] = t.value; refresh(); }
+  });
+
+  profSel.addEventListener('change', function(e){
+    state.prof = e.target.value;
+    refresh();
+  });
+
+  /* ---------- 刷新畫面 ---------- */
+  function refresh(){
+    normalizeState(state);
+    var r = compute(state);
+    var P = PROF_MAP[state.prof] || PROF_MAP['九靈'];
+
+    /* 匯總卡 */
+    document.getElementById('vK2').textContent = fmtComma(r.K2);
+    document.getElementById('vL2').textContent = fmt2(r.L2);
+    document.getElementById('vM2').textContent = fmt2(r.M2);
+    var badge = document.getElementById('vRank');
+    badge.textContent = r.rank;
+    badge.className = 'rank-badge ' + RANK_CLASS[r.rank];
+    document.getElementById('rankNote').textContent = RANK_NOTE[r.rank] || '';
+
+    /* 標籤內功與職業詞條名稱 */
+    document.getElementById('iname11').textContent = P.tag || '—';
+    document.getElementById('inrow11').classList.toggle('tag-none', P.tag === '不推薦');
+    var jr = jobRollName(state.prof);
+    document.getElementById('jobRollName').textContent = jr ? '・' + jr : '（無）';
+
+    /* 內功列 */
+    var maxE = 0.0001;
+    for (var i = 7; i <= 20; i++){ if (r.E[i] > maxE) maxE = r.E[i]; }
+    for (var k = 7; k <= 19; k++){
+      (function(idx){
+        var rowEl = document.getElementById('inrow' + idx);
+        var on = !!state.c[idx], dl = !!state.d[idx];
+        rowEl.classList.toggle('off', !on);
+        var btns = rowEl.querySelectorAll('.tg');
+        btns[0].classList.toggle('on', on);
+        btns[0].textContent = on ? '是' : '否';
+        btns[0].setAttribute('aria-pressed', on ? 'true' : 'false');
+        btns[1].classList.toggle('on', dl);
+        btns[1].textContent = dl ? '是' : '否';
+        btns[1].setAttribute('aria-pressed', dl ? 'true' : 'false');
+        document.getElementById('eval' + idx).textContent = fmt2(r.E[idx]);
+        document.getElementById('ebar' + idx).style.width = Math.min(100, r.E[idx] / maxE * 100) + '%';
+      })(k);
+    }
+    (function(){
+      var rowEl = document.getElementById('inrow20');
+      var on = !!state.c[20];
+      rowEl.classList.toggle('off', !on);
+      var b = rowEl.querySelector('.tg');
+      b.classList.toggle('on', on);
+      b.textContent = on ? '是' : '否';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      document.getElementById('eval20').textContent = fmt2(r.E[20]);
+      document.getElementById('ebar20').style.width = Math.min(100, r.E[20] / maxE * 100) + '%';
+    })();
+    document.getElementById('vI21').textContent = fmt2(r.I21);
+
+    /* 特質 */
+    var lk = lockedTrait(state.prof);
+    TRAITS.forEach(function(t){
+      var btn = document.querySelector('.trait-row[data-r="' + t.r + '"] .tg');
+      var on = !!state.t[t.r];
+      btn.classList.toggle('on', on);
+      btn.textContent = on ? '是' : '否';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.disabled = (lk === t.r);
+      btn.classList.toggle('locked', lk === t.r);
+      var note = document.getElementById('tnote' + t.r);
+      if (note) note.textContent = (lk === t.r) ? '（' + state.prof + '自動生效）' : '';
+    });
+
+    /* 打造（凜脈催元／照罪赦淵） */
+    var buildBtns = document.querySelectorAll('.tg[data-kind="build"]');
+    for (var bi = 0; bi < buildBtns.length; bi++){
+      var bb = buildBtns[bi];
+      var bon = !!(state.build && state.build[bb.dataset.key] === bb.dataset.grade);
+      bb.classList.toggle('on', bon);
+      bb.setAttribute('aria-pressed', bon ? 'true' : 'false');
+    }
+
+    /* 輸出詞條 */
+    var maxI = 0.0001;
+    OUT_ROLLS.forEach(function(it){ if ((r.I[it.r] || 0) > maxI) maxI = r.I[it.r]; });
+    OUT_ROLLS.forEach(function(it){
+      document.getElementById('ival' + it.r).textContent = fmt2(r.I[it.r]);
+      document.getElementById('ibar' + it.r).style.width = Math.min(100, (r.I[it.r] || 0) / maxI * 100) + '%';
+    });
+    document.getElementById('vI19').textContent = fmt2(r.I19);
+
+    /* 坦度詞條 */
+    var maxT = 0.0001;
+    TANK_ROLLS.forEach(function(it){ if ((r.IT[it.r] || 0) > maxT) maxT = r.IT[it.r]; });
+    TANK_ROLLS.forEach(function(it){
+      document.getElementById('tval' + it.r).textContent = fmt2(r.IT[it.r]);
+      document.getElementById('tbar' + it.r).style.width = Math.min(100, (r.IT[it.r] || 0) / maxT * 100) + '%';
+    });
+    document.getElementById('vI36').textContent = fmt2(r.I36);
+
+    /* 係數 chips */
+    document.getElementById('cT5').textContent = r.T5.toFixed(4);
+    document.getElementById('cU5').textContent = r.U5.toFixed(4);
+    document.getElementById('cV5').textContent = r.V5.toFixed(4);
+    document.getElementById('cP1').textContent = fmtComma(r.P1);
+    document.getElementById('cI19').textContent = fmt2(r.I19);
+    document.getElementById('cI21').textContent = fmt2(r.I21);
+    document.getElementById('cI36').textContent = fmt2(r.I36);
+  }
+
+  refresh();
+})();
+
+/* 音免 製作 全頁斜向平鋪水印（固定、不擋操作） */
+(function(){
+  var tile = '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="240">' +
+    '<text x="220" y="120" text-anchor="middle" dominant-baseline="middle" transform="rotate(-28 220 120)" ' +
+    'font-family="Microsoft YaHei, PingFang TC, Noto Sans TC, sans-serif" font-size="50" font-weight="800" ' +
+    'letter-spacing="6" fill="#1f4e79" fill-opacity="0.085">音免 製作</text>' +
+    '<text x="220" y="120" text-anchor="middle" dominant-baseline="middle" transform="rotate(-28 220 120)" ' +
+    'font-family="Microsoft YaHei, PingFang TC, Noto Sans TC, sans-serif" font-size="50" font-weight="800" ' +
+    'letter-spacing="6" fill="#ffffff" fill-opacity="0.10">音免 製作</text></svg>';
+  var wm = document.createElement('div');
+  wm.className = 'watermark';
+  wm.setAttribute('aria-hidden', 'true');
+  wm.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tile) + '")';
+  wm.style.backgroundSize = '440px 240px';
+  document.body.appendChild(wm);
+})();
+</script>
+</body>
+</html>
